@@ -1,0 +1,94 @@
+{
+  "version": 6,
+  "configurePresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "description": "Shared settings for local build configurations",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/cmake-build-${presetName}"
+    },
+    {
+      "name": "release",
+      "inherits": "base",
+      "displayName": "Release",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      }
+    },
+    {
+      "name": "debug",
+      "inherits": "base",
+      "displayName": "Debug",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "base-build",
+      "hidden": true,
+      "targets": ["camera-stream"]
+    },
+    {
+      "name": "release",
+      "inherits": "base-build",
+      "configurePreset": "release"
+    },
+    {
+      "name": "debug",
+      "inherits": "base-build",
+      "configurePreset": "debug"
+    },
+    {
+      "name": "package",
+      "configurePreset": "release",
+      "targets": ["package"]
+    }
+  ],
+  "workflowPresets": [
+    {
+      "name": "release",
+      "displayName": "Build Release executable",
+      "steps": [
+        {
+          "type": "configure",
+          "name": "release"
+        },
+        {
+          "type": "build",
+          "name": "release"
+        }
+      ]
+    },
+    {
+      "name": "debug",
+      "displayName": "Build Debug executable",
+      "steps": [
+        {
+          "type": "configure",
+          "name": "debug"
+        },
+        {
+          "type": "build",
+          "name": "debug"
+        }
+      ]
+    },
+    {
+      "name": "package",
+      "displayName": "Build Debian package",
+      "steps": [
+        {
+          "type": "configure",
+          "name": "release"
+        },
+        {
+          "type": "build",
+          "name": "package"
+        }
+      ]
+    }
+  ]
+}

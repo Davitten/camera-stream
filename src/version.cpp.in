@@ -1,0 +1,9 @@
+#include "version.hpp"
+
+namespace camera_stream
+{
+const char* version() noexcept
+{
+    return "@CAMERA_STREAM_VERSION@";
+}
+}
