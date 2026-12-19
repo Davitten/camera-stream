@@ -1,51 +1,43 @@
-Install tmux on the remote system
+# Build
 
-To install tmux on the remote system, you can use the following command:
-
-```bash
-sudo apt-get update && sudo apt-get install tmux
-```
-
-Start the tmux session
-```bash
-tmux
-```
-
-Start the build and exit session by pressing `Ctrl + b` followed by `d` to detach from the tmux session. You can reattach to the session later using:
+With CMake 3.25+, Ninja, and Git installed, build either configuration:
 
 ```bash
-tmux attach
+cmake --workflow --preset release
+cmake --workflow --preset debug
 ```
 
-Build the docker image for arm64 architecture using buildx:
+To build the Release `.deb` for the same architecture as the remote system
+(for example, ARM64 on a Raspberry Pi), use the same Debian/Ubuntu release as
+the remote so its system-library dependencies match:
+
 ```bash
-docker buildx build --platform linux/arm64 -t camera-stream:arm64 .
+cmake --workflow --preset package
 ```
 
-# Deploying the application to the remote system
+The `.deb` is created in `cmake-build-release`. It installs the executable to
+`/usr/local/bin` and includes its systemd unit. OpenCV and RealSense must be
+installed separately and must provide the same shared-library ABI used during
+the build. CPack does not infer dependencies for libraries built outside
+Debian package metadata.
+Its version is collected during the build from the nearest `v*` Git tag;
+untagged checkouts use `0.0.0+<revision-count>.g<commit>`. Dirty builds append
+`~dirty`, which sorts before the corresponding clean build. Tag releases like
+`v1.2.3`. The executable embeds the same version, shown by
+`camera-stream --version`.
 
-Set the USER environment variable to your username on the remote system:
+# Deploy
+
+Copy the package filename printed by CPack to the remote system, then install
+and start the service:
+
 ```bash
-export REMOTE_USER=your_username
+scp "$(ls -t cmake-build-release/camera-stream_*_arm64.deb | head -n1)" \
+  USER@raspberrypi.local:/tmp/camera-stream.deb
+ssh USER@raspberrypi.local \
+  "sudo apt install /tmp/camera-stream.deb && sudo systemctl daemon-reload && sudo systemctl enable --now camera-stream.service"
 ```
 
-Deploy the binary to the remote system using scp:
-```bash
-ssh $REMOTE_USER@raspberrypi.local "sudo systemctl kill camera-stream.service" && \
-scp cmake-build-release-docker/camera-stream $REMOTE_USER@raspberrypi.local:/home/$REMOTE_USER/ && \
-ssh $REMOTE_USER@raspberrypi.local "sudo mv /home/$REMOTE_USER/camera-stream /usr/local/bin/"
-```
-
-Deploy the service file to the remote system using scp:
-```bash
-scp camera-stream.service mada@raspberrypi.local:/home/$REMOTE_USER/ && \
-ssh $REMOTE_USER@raspberrypi.local "sudo mv /home/$REMOTE_USER/camera-stream.service /etc/systemd/system/"
-```
-
-# Enable and start the service on the remote system
-SSH into the remote system and enable the service:
-```bash
-ssh $REMOTE_USER@raspberrypi.local \
-"sudo systemctl daemon-reload && sudo systemctl enable camera-stream.service && sudo systemctl start camera-stream.service"
-```
+Use the package filename generated for the target architecture if it differs
+from the ARM64 example.
 

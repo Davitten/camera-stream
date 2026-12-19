@@ -1,5 +1,6 @@
 #include <thread>
 #include <iostream>
+#include <string_view>
 #include <cerrno>
 #include <cstdlib>
 #include <chrono>
@@ -10,10 +11,17 @@
 #include <array>
 #include <algorithm>
 #include <ranges>
+#include "version.hpp"
 #include <unistd.h> // Header for POSIX API
 
-int main()
+int main(int argc, char** argv)
 {
+    if (argc == 2 && std::string_view(argv[1]) == "--version")
+    {
+        std::cout << "camera-stream " << camera_stream::version() << '\n';
+        return EXIT_SUCCESS;
+    }
+
     rs2::config cfg;
     rs2::context ctx;
     std::cout << "Querying devices" << std::endl;
